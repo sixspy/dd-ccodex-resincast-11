@@ -32,6 +32,11 @@ const RcApi = {
     const q = jobId ? `?job_id=${jobId}` : '';
     return this.json('/api/qa/samples' + q);
   },
+  prefillStrips(jobId) {
+    const q = jobId ? `?job_id=${jobId}` : '';
+    return this.json('/api/qa/prefill-strips' + q);
+  },
+  stamps() { return this.json('/api/qa/stamps'); },
   claimMold(body) {
     return this.json('/api/actions/claim-mold', { method: 'POST', body: JSON.stringify(body) });
   },

@@ -9,12 +9,15 @@ createApp({
       user: null,
       tab: 'dash',
       tiles: {},
+      qa: { qualified: 0, denominator: 0 },
       busyBays: 0,
       lowPails: 0,
       jobs: [],
       bays: [],
       pails: [],
       samples: [],
+      strips: [],
+      stamps: [],
       handbook: [],
       molds: [],
       flash: '',
@@ -42,6 +45,7 @@ createApp({
       this.flash = '';
       const m = await RcApi.metrics();
       this.tiles = m.tiles;
+      this.qa = m.qa || { qualified: 0, denominator: 0 };
       this.busyBays = m.busy_bays;
       this.lowPails = m.low_pails;
       const j = await RcApi.jobs();
@@ -52,10 +56,14 @@ createApp({
       this.pails = p.items;
       const s = await RcApi.samples();
       this.samples = s.items;
+      const st = await RcApi.prefillStrips();
+      this.strips = st.items;
       const h = await RcApi.handbook();
       this.handbook = h.sections;
       const molds = await RcApi.molds();
       this.molds = molds.items;
+      const stamps = await RcApi.stamps();
+      this.stamps = stamps.items;
     },
     openPour() { this.modal = 'pour'; },
     openClaim() { this.modal = 'claim'; },
@@ -102,12 +110,12 @@ createApp({
           </nav>
         </header>
         <div v-if="flash" :class="['rc-flash', flashErr ? 'err' : 'ok']">{{ flash }}</div>
-        <metric-dashboard v-show="tab==='dash'" :tiles="tiles" :busy-bays="busyBays" :low-pails="lowPails"
+        <metric-dashboard v-show="tab==='dash'" :tiles="tiles" :busy-bays="busyBays" :low-pails="lowPails" :qa="qa"
           @open-pour="openPour" @open-claim="openClaim" />
-        <jobs-desk v-show="tab==='jobs'" :items="jobs" />
+        <jobs-desk v-show="tab==='jobs'" :items="jobs" :samples="samples" :strips="strips" :stamps="stamps" />
         <cure-desk v-show="tab==='cure'" :items="bays" />
         <inventory-desk v-show="tab==='inv'" :items="pails" />
-        <qa-desk v-show="tab==='qa'" :items="samples" />
+        <qa-desk v-show="tab==='qa'" :items="samples" :strips="strips" />
         <handbook-panel v-show="tab==='book'" :sections="handbook" />
         <div v-if="modal==='pour'" class="rc-modal-backdrop" @click.self="closeModal">
           <div class="rc-modal">

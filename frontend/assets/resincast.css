@@ -106,6 +106,7 @@
   text-align: left;
 }
 .rc-table th { color: #ffb74d; font-weight: 600; }
+.rc-hint { margin: 0 0 0.5rem; font-size: 0.82rem; color: #d9b98a; }
 .rc-modal-backdrop {
   position: fixed;
   inset: 0;

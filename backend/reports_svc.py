@@ -5,6 +5,7 @@ import sqlite3
 from typing import Any
 
 from backend.casting import jobs as job_svc
+from backend.qa import hardness as qa_svc
 
 
 def daily_summary(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -19,6 +20,7 @@ def daily_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "buckets": buckets,
         "trial_jobs": int(trials),
         "scrap_or_shadow": int(scrap),
+        "qa": qa_svc.qa_tally(conn),
     }
 
 

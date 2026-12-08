@@ -71,6 +71,13 @@ def _user(authorization: str | None = None, x_token: str | None = None, write: b
         raise HTTPException(401, str(e)) from e
 
 
+def _qa_user(authorization: str | None = None, x_token: str | None = None):
+    try:
+        return auth.require_qa(_token(authorization, x_token))
+    except PermissionError as e:
+        raise HTTPException(401, str(e)) from e
+
+
 @app.exception_handler(RuleError)
 async def _rule_err(_: Request, exc: RuleError):
     return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
@@ -139,6 +146,7 @@ def api_metrics_summary(
         "buckets": buckets,
         "busy_bays": busy_bays,
         "low_pails": low_pails,
+        "qa": qa_svc.qa_tally(conn()),
     }
 
 
@@ -306,6 +314,25 @@ def api_qa_samples(
     return {"ok": True, "items": items}
 
 
+@app.get("/api/qa/prefill-strips")
+def api_qa_prefill_strips(
+    job_id: int | None = None,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    items = qa_svc.list_prefill_strips(conn(), job_id=job_id)
+    return {"ok": True, "items": items}
+
+
+@app.get("/api/qa/stamps")
+def api_qa_stamps(
+    authorization: str | None = Header(None), x_token: str | None = Header(None)
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": qa_svc.list_stamps(conn())}
+
+
 class SampleBody(BaseModel):
     sample_code: str
     job_id: int
@@ -339,7 +366,7 @@ def api_qa_sample_result(
     authorization: str | None = Header(None),
     x_token: str | None = Header(None),
 ):
-    user = _user(authorization, x_token, write=True)
+    user = _qa_user(authorization, x_token)
     item = qa_svc.record_result(
         conn(),
         sample_id=body.sample_id,
@@ -348,6 +375,52 @@ def api_qa_sample_result(
         operator=user["username"],
     )
     return {"ok": True, "item": item}
+
+
+class PrefillBody(BaseModel):
+    sample_id: int
+    shored_hb: float
+    claimed_pass: bool = False
+
+
+@app.post("/api/qa/samples/prefill")
+def api_qa_sample_prefill(
+    body: PrefillBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _qa_user(authorization, x_token)
+    item = qa_svc.record_prefill(
+        conn(),
+        sample_id=body.sample_id,
+        shored_hb=body.shored_hb,
+        claimed_pass=body.claimed_pass,
+        operator=user["username"],
+    )
+    return {"ok": True, "item": item}
+
+
+class StampBody(BaseModel):
+    vacuum: bool = False
+    hardness: bool = True
+
+
+@app.post("/api/qa/stamp/{job_id}")
+def api_qa_stamp(
+    job_id: int,
+    body: StampBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _qa_user(authorization, x_token)
+    stamp = qa_svc.stamp_release(
+        conn(),
+        job_id,
+        vacuum=body.vacuum,
+        hardness=body.hardness,
+        operator=user["username"],
+    )
+    return {"ok": True, "stamp": stamp}
 
 
 @app.post("/api/qa/release/{job_id}")

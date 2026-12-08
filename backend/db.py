@@ -113,6 +113,19 @@ CREATE TABLE IF NOT EXISTS hardness_samples (
   operator TEXT DEFAULT ''
 );
 
+CREATE TABLE IF NOT EXISTS hardness_prefill_strips (
+  id INTEGER PRIMARY KEY,
+  job_id INTEGER NOT NULL REFERENCES casting_jobs(id),
+  sample_id INTEGER NOT NULL REFERENCES hardness_samples(id),
+  shored_hb REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT '影子',
+  claimed_pass INTEGER NOT NULL DEFAULT 0,
+  operator TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  upgraded_at TEXT DEFAULT '',
+  UNIQUE(sample_id)
+);
+
 CREATE TABLE IF NOT EXISTS release_stamps (
   id INTEGER PRIMARY KEY,
   job_id INTEGER NOT NULL REFERENCES casting_jobs(id),

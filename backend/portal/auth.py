@@ -61,3 +61,11 @@ def require(token: str | None, write: bool = False) -> dict[str, Any]:
     if write and user.get("role") == "viewer":
         raise PermissionError("只读账号禁止写入")
     return user
+
+
+def require_qa(token: str | None) -> dict[str, Any]:
+    """硬度正式栏与合格章的写口只许质检乙组（role=qa）。"""
+    user = require(token, write=True)
+    if user.get("role") != "qa":
+        raise PermissionError("硬度正式栏与合格章仅质检乙组可写")
+    return user
